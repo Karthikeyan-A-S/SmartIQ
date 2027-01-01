@@ -1,3 +1,5 @@
+import { FiGrid, FiBarChart2, FiSettings, FiPlus } from "react-icons/fi";
+import { PiPlantFill } from "react-icons/pi";
 import React, { useEffect, useRef, useState } from "react";
 import { IoLogOutOutline } from "react-icons/io5";
 import { MdContentCopy } from "react-icons/md"; // Imported the copy icon
@@ -77,17 +79,17 @@ export default function Navbar({
     <nav className="navbar" ref={navRef}>
       {/* 1. Logo */}
       <div className="nav-brand" onClick={() => setCurrentView("dashboard")}>
-        <span className="nav-brand-icon">🌱</span>
+        <span className="nav-brand-icon"><PiPlantFill /></span>
         <span className="nav-brand-text">SmartIQ</span>
       </div>
 
       {/* 2. Device Selector */}
       <div className="device-selector">
         <select value={activeDevice?.id || "none"} onChange={handleDeviceChange}>
-          <option value="none" disabled>-- Select a Farm --</option>
+          <option value="none" disabled>Select farm</option>
           {devices.map((dev) => (
             <option key={dev.id} value={dev.id}>
-              {dev.name} ({dev.id})
+              {dev.simulated ? "Sim · " : ""}{dev.name} ({dev.id})
             </option>
           ))}
         </select>
@@ -104,7 +106,7 @@ export default function Navbar({
         )}
 
         <button className="btn-icon" onClick={onAddDevice} title="Add Device">
-          ➕
+          <FiPlus />
         </button>
       </div>
 
@@ -120,7 +122,7 @@ export default function Navbar({
             onClick={(e) => { e.preventDefault(); setCurrentView("dashboard"); }}
             title="Dashboard"
           >
-            <span className="nav-icon">🏠</span>
+            <span className="nav-icon"><FiGrid /></span>
             <span className="nav-label">Dashboard</span>
           </a>
         </li>
@@ -131,7 +133,7 @@ export default function Navbar({
             onClick={(e) => { e.preventDefault(); setCurrentView("analytics"); }}
             title="Analytics"
           >
-            <span className="nav-icon">📊</span>
+            <span className="nav-icon"><FiBarChart2 /></span>
             <span className="nav-label">Analytics</span>
           </a>
         </li>
@@ -140,7 +142,7 @@ export default function Navbar({
       {/* 4. Action Buttons */}
       <div className="nav-right">
         <button onClick={onOpenSettings} className="nav-action-btn" title="Settings">
-          <span className="nav-action-icon">⚙️</span>
+          <span className="nav-action-icon"><FiSettings /></span>
           <span className="nav-action-label">Settings</span>
         </button>
 

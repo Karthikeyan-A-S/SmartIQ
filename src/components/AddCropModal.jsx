@@ -75,7 +75,7 @@ export default function AddCropModal({ onClose, token, httpUrl, refreshCrops }) 
       } else {
         alert("Failed to save custom plant.");
       }
-    } catch (err) {
+    } catch {
       alert("Network error. Is the server running?");
     } finally {
       setIsSaving(false);

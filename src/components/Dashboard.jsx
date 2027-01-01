@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import AddCropModal from "./AddCropModal";
  
 // FIX: Added the exact speed percentages (15/25/35 for Drip, 70/85/100 for Surface) 
@@ -72,7 +72,8 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
     if (ec < 3.0) return { level: "moderate", label: "⚠️ Moderate", cls: "sal-moderate", factor: 0.85, dripAdj: -8 };
     return { level: "high", label: "🔴 High", cls: "sal-high", factor: 0.65, dripAdj: -15 };
   };
-  const salInfo = getSalinityInfo(currentSalinity);
+  const measuredSalinity = sensorData.salinity ?? currentSalinity;
+  const salInfo = getSalinityInfo(measuredSalinity);
  
   const handleSetSalinity = () => {
     const val = parseFloat(salinityInput);
@@ -80,19 +81,15 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
     else alert("Enter a valid EC value (0–20 mS/cm)");
   };
  
-  useEffect(() => {
-    if (plantDataset === "none") return;
-    const data = getSelectedCropData(plantDataset);
- 
-    if (data) {
-      if (manualMode === "drip") {
-        setDripDuration(data.dripDuration);
-      } else if (manualMode === "surface") {
-        if (surfaceControl === "volume") setSurfaceQuantity(data.surfaceQuantity);
-        else setSurfaceDuration(data.surfaceDuration);
-      }
+  function applyPreset(crop, mode, control) {
+    const data = getSelectedCropData(crop);
+    if (!data) return;
+    if (mode === "drip") setDripDuration(data.dripDuration);
+    if (mode === "surface") {
+      if (control === "volume") setSurfaceQuantity(data.surfaceQuantity);
+      else setSurfaceDuration(data.surfaceDuration);
     }
-  }, [plantDataset, manualMode, surfaceControl, customCrops]);
+  }
  
   // // FIX: Added treeSpeed injection to AUTO command
   // const handleAutoSubmit = (e) => {
@@ -168,7 +165,7 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
     sendCommand("SURFACE", payload);
   };
  
-  const isDry = sensorData.soilMoisture?.toLowerCase() === "dry";
+  const isDry = sensorData.soil < 40 || String(sensorData.soilMoisture).toLowerCase() === "dry";
  
   return (
     <div className="container">
@@ -200,18 +197,18 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
         <div className="card-header">
           <h2>Live Farm Conditions</h2>
           <span className={`badge ${isCloudOnline ? "online" : "offline"}`}>
-            {isCloudOnline ? "🟢 Cloud Connected" : "🔴 Cloud Offline"}
+            {isCloudOnline ? "Local server connected" : "Local server offline"}
           </span>
         </div>
         <div className="sensor-container">
-          <SensorBox label="Temperature" value={sensorData.temperature ? `${sensorData.temperature}°C` : "--°C"} />
-          <SensorBox label="Humidity" value={sensorData.humidity ? `${sensorData.humidity}%` : "--%"} />
+          <SensorBox label="Temperature" value={sensorData.temperature != null ? `${sensorData.temperature}°C` : "--°C"} />
+          <SensorBox label="Humidity" value={sensorData.humidity != null ? `${sensorData.humidity}%` : "--%"} />
           <SensorBox label="Soil Moisture" value={sensorData.soilMoisture || "--"} />
           <SensorBox label="Rain Status" value={sensorData.rainStatus || "--"} />
           <SensorBox label="Pump Status" value={sensorData.pumpStatus || "OFF"} />
           <div className="sensor-box salinity-live-box">
             <div className="sensor-label">Soil Salinity</div>
-            <div className="sensor-val">{currentSalinity !== null ? `${currentSalinity.toFixed(1)} mS` : "— mS"}</div>
+            <div className="sensor-val">{measuredSalinity != null ? `${measuredSalinity.toFixed(1)} mS` : "— mS"}</div>
             <div className={`sensor-sublabel ${salInfo?.cls}-text`}>{salInfo?.label || "Not Read"}</div>
           </div>
         </div>
@@ -219,7 +216,7 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
       </div>
  
       {/* 2. Salinity Config */}
-      <div className="card salinity-card">
+      {sensorData.salinity == null && <div className="card salinity-card">
         <div className="card-header">
           <h2>🧪 Salinity / EC Reading</h2>
           <span className={`badge ${salInfo?.cls || "sal-unread"}`}>{salInfo?.label || "— Not Read"}</span>
@@ -232,15 +229,15 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
  
         {salInfo && (
           <div className="salinity-info-panel">
-            <div className="sal-ec-display"><span className="sal-ec-label">EC Reading</span><span className="sal-ec-value">{currentSalinity.toFixed(2)} mS/cm</span></div>
+            <div className="sal-ec-display"><span className="sal-ec-label">EC Reading</span><span className="sal-ec-value">{measuredSalinity.toFixed(2)} mS/cm</span></div>
             <div className="sal-impact-grid">
               <div className="sal-impact-box"><div className="sal-impact-label">💧 Surface Irrigation</div><div className="sal-impact-val">{salInfo.factor === 1 ? "No change" : `−${Math.round((1 - salInfo.factor) * 100)}% volume`}</div></div>
               <div className="sal-impact-box"><div className="sal-impact-label">🌡️ Drip Speed</div><div className="sal-impact-val">{salInfo.dripAdj === 0 ? "No change" : `${salInfo.dripAdj}% PWM`}</div></div>
             </div>
           </div>
         )}
-      </div>
- 
+      </div>}
+
       {/* 3. Master Mode Toggle */}
       <div className="card">
         <h2>🎛️ Operation Mode</h2>
@@ -286,7 +283,7 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
         <>
           <div className="card">
             <h2>⚙️ Step 1: Irrigation Mode</h2>
-            <select value={manualMode} onChange={(e) => setManualMode(e.target.value)}>
+            <select value={manualMode} onChange={(e) => { setManualMode(e.target.value); applyPreset(plantDataset, e.target.value, surfaceControl); }}>
               <option value="none">— Select a Mode —</option>
               <option value="drip">💧 Drip Irrigation</option>
               <option value="surface">🌊 Surface Irrigation</option>
@@ -298,7 +295,7 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
               <h3>💡 Smart Assistant</h3>
               <p className="subtitle">Select a plant type and we'll auto-fill the optimal settings for you.</p>
               <div style={{ display: 'flex', gap: '10px' }}>
-                <select value={plantDataset} onChange={(e) => setPlantDataset(e.target.value)} style={{ flex: 1 }}>
+                <select value={plantDataset} onChange={(e) => { setPlantDataset(e.target.value); applyPreset(e.target.value, manualMode, surfaceControl); }} style={{ flex: 1 }}>
                   <CropDropdownOptions customCrops={customCrops} />
                 </select>
                 <button type="button" className="btn-secondary" style={{ flex: '0 0 auto', padding: '10px 14px' }} onClick={() => setShowCropModal(true)}>+ Add</button>
@@ -325,11 +322,11 @@ export default function Dashboard({ sensorData, isCloudOnline, sendCommand, cust
               <h2>🌊 Step 2: Surface Mode</h2>
               <form onSubmit={handleSurfaceSubmit}>
                 <div className="input-section">
-                  <label className="radio-group"><input type="radio" checked={surfaceControl === "volume"} onChange={() => setSurfaceControl("volume")} /> Control by Water Quantity</label>
+                  <label className="radio-group"><input type="radio" checked={surfaceControl === "volume"} onChange={() => { setSurfaceControl("volume"); applyPreset(plantDataset, manualMode, "volume"); }} /> Control by Water Quantity</label>
                   {surfaceControl === "volume" && (<div className="form-group" style={{ marginTop: "14px" }}><label>Target Quantity (Litres):</label><input type="number" step="0.1" value={surfaceQuantity} onChange={(e) => setSurfaceQuantity(e.target.value)} required /></div>)}
                 </div>
                 <div className="input-section">
-                  <label className="radio-group"><input type="radio" checked={surfaceControl === "time"} onChange={() => setSurfaceControl("time")} /> Control by Time &amp; Duration</label>
+                  <label className="radio-group"><input type="radio" checked={surfaceControl === "time"} onChange={() => { setSurfaceControl("time"); applyPreset(plantDataset, manualMode, "time"); }} /> Control by Time &amp; Duration</label>
                   {surfaceControl === "time" && (
                     <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "12px" }}>
                       <label className="checkbox-label"><input type="checkbox" checked={surfaceStartNow} onChange={(e) => setSurfaceStartNow(e.target.checked)} /> Start Immediately (Now)</label>

@@ -1,0 +1,94 @@
+:root:not([data-theme=dark]){
+ --bg-color:#f3f6f2;--text-main:#143b33;--text-muted:#576f68;--border-color:#d9e4df;
+ --surface-alt:#f5f9f5;--primary:#11664f;--primary-light:#258566;--primary-glow:#11664f12;
+ --nav-border:#dbe6df;--nav-link:#567269;--nav-link-active:#12624a;--nav-active-bg:#e3f2e9;--nav-link-hover-bg:#f0f6f3;
+ --shadow-md:0 10px 28px #16392709;--info:#1a715c
+}
+body::after,.navbar::after{display:none}
+body:has(.entry){padding:0}
+button,input,select{font-family:inherit}
+.navbar{box-shadow:none;min-height:72px}
+.nav-brand-text{font-size:21px;font-weight:850;letter-spacing:-1px}
+.nav-brand-icon,.nav-icon,.nav-action-icon{display:flex;align-items:center}
+.nav-brand-icon{color:var(--primary-light)}
+.entry{display:grid;grid-template-columns:1.06fr 1fr;min-height:100dvh;background:var(--surface-color)}
+.valley,.welcome{background:#19483c url('/valley.svg') center bottom/cover;color:#ffffef}
+.valley{display:flex;flex-direction:column;padding:6vh 5vw;gap:10vh}
+.valley strong{display:flex;align-items:center;gap:10px;font-size:26px;letter-spacing:-1px}
+.valley strong svg{color:#d6f497;font-size:34px}
+.entry small,.studio small{font-size:11px;letter-spacing:2px;font-weight:800;color:var(--primary-light)}
+.valley small,.welcome small{color:#dcf3a9}
+.entry h1,.studio h1{letter-spacing:-.05em;font-weight:800;margin:10px 0;font-size:clamp(30px,3vw,44px)}
+.valley h1,.welcome h1{color:inherit}
+.valley h1{font-size:min(5vw,8vh);line-height:1.04}
+.signin{display:grid;place-items:center;padding:40px 7%}
+.signin form{width:min(100%,390px)}
+.signin p,.studio p{font-size:15px;margin:0 0 28px;color:var(--text-muted)}
+.signin label{display:block;color:var(--text-main);font-size:13px;letter-spacing:0;text-transform:none;font-weight:700;margin:18px 0 7px}
+.signin input{display:block;background:var(--input-bg);color:var(--text-main);border:1px solid var(--border-color);border-radius:12px;padding:14px;width:100%;font-size:15px}
+.password{position:relative}
+.password input{padding-right:50px}
+.password button,.signin footer button{background:none;color:var(--primary-light);padding:4px}
+.password button{position:absolute;right:12px;top:9px;font-size:19px}
+.solid,.outline{display:inline-flex;align-items:center;justify-content:center;gap:12px;color:white;background:#12634c;border-radius:12px;min-height:48px;flex:none;font-weight:750}
+.signin .solid{width:100%;margin:26px 0 15px}
+.solid:hover{background:#0c513d;box-shadow:0 6px 16px #15493d20}
+.signin footer{text-align:center;color:var(--text-muted);font-size:14px;margin-top:12px}
+.auth-divider{display:flex;align-items:center;gap:14px;margin:2px 0 16px;color:var(--text-muted);font-size:13px}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;background:var(--border-color);flex:1}
+.google{text-align:center;min-width:0}
+.google-mount,.google-placeholder{display:flex;align-items:center;justify-content:center;width:100%}
+.google-placeholder{gap:10px;min-height:44px;background:white;border:1px solid #dadce0;color:#3c4043;font-weight:600}
+.google-placeholder:disabled{cursor:default;opacity:.72}
+.google p{margin:8px 0 0;color:var(--text-muted);font-size:13px;overflow-wrap:anywhere}
+.entry [role=alert]{margin-top:14px;color:var(--danger-light)}
+.studio{width:min(1140px,92%);margin:clamp(26px,5vw,60px) auto}
+.welcome{border-radius:24px;padding:clamp(25px,5vw,72px);margin-top:24px;min-height:370px;background-image:linear-gradient(90deg,#103e34 0%,#103e34e6 35%,transparent 82%),url('/valley.svg');background-position:center, right 67%;background-size:cover,75% auto;background-repeat:no-repeat}
+.welcome p{color:#e2ede7;max-width:390px}
+.welcome .solid{background:#d6f59c;color:#123e34;margin-right:12px}
+.outline{background:#ffffff0e;border:1px solid #ffffff70;margin-top:10px}
+@media(max-width:1120px){
+ .navbar{height:auto;flex-wrap:wrap;gap:8px;padding:12px 3%}
+ .navbar .nav-links{order:8;width:100%;justify-content:center;margin:0}
+ .navbar .nav-label{display:inline!important}
+ .navbar .nav-brand-text{display:inline;font-size:18px}
+ .navbar .nav-links a{width:auto;height:38px;gap:6px;border-radius:10px}
+ .navbar .nav-icon{font-size:15px}
+ .navbar .nav-action-label{display:none}
+ .nav-break{display:none}
+}
+@media(max-width:760px){
+ .entry{grid-template-columns:1fr;grid-template-rows:160px 1fr}
+ .valley{background-position:center 61%;padding:18px 7%}
+ .valley div{display:none}
+ .welcome{background-size:cover,cover;background-image:linear-gradient(#123c34e6,#123c34aa),url('/valley.svg')}
+ .navbar .device-selector{order:7;width:100%;justify-content:center;margin:0}
+ .navbar .device-selector select{flex:1}
+ .navbar .nav-links a{padding:7px;font-size:13px}
+ .navbar .nav-brand{margin-right:auto}
+ .navbar .nav-right{margin:0;gap:2px}
+ .navbar .nav-action-btn{padding:6px}
+}
+
+@media(max-width:390px){
+ .navbar .nav-links svg{display:none}
+ .navbar .nav-links{gap:3px}
+}
+.pi-panel{width:min(1120px,94%);margin:28px auto 0;padding:clamp(18px,3vw,34px);display:grid;grid-template-columns:1.35fr 1fr;gap:20px;border-radius:22px;background:linear-gradient(120deg,#0e4337,#20634d);color:white}
+.pi-panel small{color:#c8ec9e;letter-spacing:2px;font-weight:800;font-size:12px}
+.pi-panel h1{color:inherit;font-size:clamp(22px,3vw,32px);margin:8px 0}
+.pi-panel p,.pi-note{font-size:14px;color:#daede5;overflow-wrap:anywhere}
+.pi-note{grid-column:1/-1}
+.pi-note [role=alert]{color:#ffd6ab;font-weight:bold}
+.pi-actions{display:flex;gap:10px;flex-wrap:wrap}
+.pi-actions :is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;color:#153e31;background:#d6f59c;padding:12px 16px;border-radius:12px;text-decoration:none;font-size:14px;font-weight:750}
+.pi-actions :last-child:is(button){background:#ffffff20;color:white}
+.pi-actions button:disabled{opacity:.5}
+.pi-controls{background:#092c254f;padding:20px;border-radius:18px}
+.pi-controls label{color:white}
+.pi-controls input{display:block;width:100%;accent-color:#d6f59c;margin:14px 0}
+.pi-controls .pi-actions button:last-child{color:#842e25;background:#ffe5db}
+.modal-overlay .auth-card{max-height:92dvh;overflow-y:auto}
+.modal-overlay .pi-choice{display:flex;align-items:center;gap:10px;font-size:15px;text-transform:none;letter-spacing:0;padding:12px;background:var(--surface-alt);border-radius:10px}
+.pi-choice input{width:18px;height:18px}
+@media(max-width:800px){.pi-panel{grid-template-columns:1fr}}

@@ -1,3 +1,4 @@
+import VirtualDashboard from "./components/VirtualDashboard";
 import React, { useState, useEffect, useRef } from "react";
 import AuthScreen from "./components/AuthScreen";
 import Navbar from "./components/Navbar";
@@ -7,9 +8,12 @@ import AddDeviceModal from "./components/AddDeviceModal";
 import SettingsModal from "./components/SettingsModal";
 import "./style.css";
  
-const RENDER_DOMAIN = "smartiq-backend.onrender.com";
-const HTTP_URL = `https://${RENDER_DOMAIN}`;
-const WS_URL = `wss://${RENDER_DOMAIN}`;
+import { FiPlus } from "react-icons/fi";
+import "@fontsource-variable/manrope";
+import "./studio.css";
+
+const HTTP_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
+const WS_URL = HTTP_URL.replace(/^http/, "ws");
 
 export default function App() {
   // 1. JWT now securely uses sessionStorage (wipes when tab closes)
@@ -19,7 +23,9 @@ export default function App() {
   const [devices, setDevices] = useState([]);
   const [activeDevice, setActiveDevice] = useState(null);
   const [currentView, setCurrentView] = useState("dashboard");
+  const [virtual, setVirtual] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const openDevice = (simulate = false) => { setVirtual(simulate); setShowAddModal(true); };
   const [showSettings, setShowSettings] = useState(false);
   const [sensorData, setSensorData] = useState({});
   const [isCloudOnline, setIsCloudOnline] = useState(false);
@@ -37,6 +43,21 @@ export default function App() {
     }
   }, [activeDevice]);
  
+  const handleLogout = React.useCallback(() => {
+    sessionStorage.removeItem("smartiq_jwt");
+    localStorage.removeItem("smartiq_last_device"); // Clear device memory on logout
+    sessionStorage.removeItem("smartiq_google");
+    setToken(null);
+    setSensorData({});
+    setCurrentView("dashboard");
+    setShowSettings(false);
+    setShowAddModal(false);
+    setDevices([]);
+    setCustomCrops([]);
+    setActiveDevice(null);
+    ws.current?.close();
+  }, []);
+
   // 3. 30-Minute Inactivity Auto-Logout Logic
   useEffect(() => {
     if (!token) return;
@@ -62,15 +83,16 @@ export default function App() {
       clearTimeout(timeout);
       events.forEach(event => window.removeEventListener(event, resetTimer));
     };
-  }, [token]);
+  }, [token, handleLogout]);
 
-  const fetchDevices = async () => {
+  const fetchDevices = React.useCallback(async (signal) => {
     if (!token) return;
     try {
       const res = await fetch(`${HTTP_URL}/api/devices`, {
+        signal: signal instanceof AbortSignal ? signal : undefined,
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.status === 401) return handleLogout();
+      if ([401,403].includes(res.status)) return handleLogout();
       const data = await res.json();
       setDevices(data);
       
@@ -81,19 +103,20 @@ export default function App() {
         
         if (previousDevice) {
           setActiveDevice(previousDevice);
-        } else if (!activeDevice) {
+        } else {
           setActiveDevice(data[0]);
         }
-      }
+      } else setActiveDevice(null);
     } catch (err) {
-      console.error("Failed to fetch devices", err);
+      if (err.name !== "AbortError") console.error("Failed to fetch devices", err);
     }
-  };
- 
-  const fetchCrops = async () => {
+  }, [token, handleLogout]);
+
+  const fetchCrops = React.useCallback(async (signal) => {
     if (!token) return;
     try {
       const res = await fetch(`${HTTP_URL}/api/crops`, {
+        signal: signal instanceof AbortSignal ? signal : undefined,
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -101,17 +124,20 @@ export default function App() {
         setCustomCrops(data);
       }
     } catch (err) {
-      console.error("Failed to fetch crops", err);
+      if (err.name !== "AbortError") console.error("Failed to fetch crops", err);
     }
-  };
- 
-  useEffect(() => {
-    fetchDevices();
-    fetchCrops();
   }, [token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => Promise.all([fetchDevices(controller.signal), fetchCrops(controller.signal)]);
+    load();
+    return () => controller.abort();
+  }, [fetchDevices, fetchCrops]);
  
   useEffect(() => {
     if (!token) return;
+    let stopped = false, timer;
     const connectWS = () => {
       ws.current = new WebSocket(`${WS_URL}?type=user&token=${token}`);
       ws.current.onopen = () => setIsCloudOnline(true);
@@ -127,12 +153,12 @@ export default function App() {
       };
       ws.current.onclose = () => {
         setIsCloudOnline(false);
-        setTimeout(connectWS, 4000);
+        if (!stopped) timer = setTimeout(connectWS, 4000);
       };
     };
  
     connectWS();
-    return () => ws.current?.close();
+    return () => { stopped = true; clearTimeout(timer); ws.current?.close(); };
   }, [token]);
  
   const handleLogin = (jwt) => {
@@ -140,15 +166,7 @@ export default function App() {
     setToken(jwt);
   };
  
-  const handleLogout = () => {
-    sessionStorage.removeItem("smartiq_jwt");
-    localStorage.removeItem("smartiq_last_device"); // Clear device memory on logout
-    setToken(null);
-    setDevices([]);
-    setCustomCrops([]);
-    setActiveDevice(null);
-    ws.current?.close();
-  };
+
  
   const sendCommand = (mode, payload = {}) => {
     if (!activeDevice) return alert("Select a device first.");
@@ -161,7 +179,7 @@ export default function App() {
         }),
       );
     } else {
-      alert("Cloud connection is offline.");
+      alert("Local server is offline.");
     }
   };
  
@@ -176,11 +194,23 @@ export default function App() {
         setCurrentView={setCurrentView}
         currentView={currentView}
         onLogout={handleLogout}
-        onAddDevice={() => setShowAddModal(true)}
+        onAddDevice={() => openDevice()}
         onOpenSettings={() => setShowSettings(true)}
       />
  
-      {currentView === "dashboard" ? (
+      {!activeDevice ? (
+        <main className="studio">
+          <section className="welcome">
+            <small>SMARTIQ / GET STARTED</small>
+            <h1>Your farm workspace</h1>
+            <p>Connect a device for live readings or simulate a Raspberry Pi to try the sensors and motor controls.</p>
+            <button className="solid" onClick={() => openDevice(true)}>Simulate a Pi</button>
+            <button className="outline" onClick={() => openDevice()}><FiPlus /> Add device</button>
+          </section>
+        </main>
+      ) : currentView === "dashboard" && activeDevice.simulated ? (
+        <VirtualDashboard key={activeDevice.id} device={activeDevice} token={token} httpUrl={HTTP_URL} customCrops={customCrops} refreshCrops={fetchCrops}/>
+      ) : currentView === "dashboard" ? (
         <Dashboard
           sensorData={sensorData}
           isCloudOnline={isCloudOnline}
@@ -191,15 +221,15 @@ export default function App() {
           httpUrl={HTTP_URL}
         />
       ) : (
-        <Analytics activeDevice={activeDevice} />
+        <Analytics key={activeDevice.id} activeDevice={activeDevice} httpUrl={HTTP_URL} token={token} />
       )}
  
       {showAddModal && (
-        <AddDeviceModal
+        <AddDeviceModal initialSimulation={virtual}
           onClose={() => setShowAddModal(false)}
           token={token}
           httpUrl={HTTP_URL}
-          refreshDevices={fetchDevices}
+          refreshDevices={id => { if (id) localStorage.setItem("smartiq_last_device", id); setCurrentView("dashboard"); fetchDevices(); }}
         />
       )}
       {showSettings && (

@@ -1,3 +1,4 @@
+import GoogleButton from "./GoogleButton";
 import React, { useState, useEffect } from "react";
 
 // --- SPEED LEVEL CONSTANTS (No % visible) ---
@@ -109,7 +110,7 @@ export default function SettingsModal({
       } else {
         alert("Update failed.");
       }
-    } catch (err) {
+    } catch {
       alert("Error updating device.");
     }
   };
@@ -129,7 +130,7 @@ export default function SettingsModal({
         refreshDevices();
         onClose();
       }
-    } catch (err) { alert("Error unlinking."); }
+    } catch { alert("Error unlinking."); }
     finally { setIsDeletingDevice(false); }
   };
 
@@ -147,20 +148,21 @@ export default function SettingsModal({
         refreshDevices();
         onClose();
       }
-    } catch (err) {}
+    } catch { alert("Device deletion failed."); }
   };
 
-  const handleFinalDeleteAccount = async () => {
-    if (!confirmPassword) return alert("Enter password.");
+  const google = sessionStorage.getItem("smartiq_google") === "true";
+  const handleFinalDeleteAccount = async (credential) => {
+    if (!google && !confirmPassword) return alert("Enter password.");
     setIsDeletingAccount(true);
     try {
       const res = await fetch(`${httpUrl}/api/auth/delete-account`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ password: confirmPassword }),
+        body: JSON.stringify(google ? { credential } : { password: confirmPassword }),
       });
-      if (res.ok) { alert("Account deleted."); onLogout(); }
-    } catch (err) {}
+      if (res.ok) { alert("Account deleted."); onLogout(); } else alert("Account verification failed.");
+    } catch { alert("Could not reach SmartIQ."); }
     finally { setIsDeletingAccount(false); }
   };
 
@@ -196,7 +198,7 @@ export default function SettingsModal({
       } else {
         alert("Failed to delete plant.");
       }
-    } catch (err) {
+    } catch {
       alert("Network error.");
     }
   };
@@ -231,7 +233,7 @@ export default function SettingsModal({
       } else {
         alert("Failed to save plant.");
       }
-    } catch (err) {
+    } catch {
       alert("Network error.");
     } finally {
       setIsSavingCrop(false);
@@ -282,9 +284,9 @@ export default function SettingsModal({
                       <button className="btn-device-edit" onClick={() => setIsEditingDevice(true)}>
                         Edit Parameters
                       </button>
-                      <button className="btn-unlink" onClick={handleDeleteDevice} disabled={isDeletingDevice}>
+                      {!activeDevice.simulated && <button className="btn-unlink" onClick={handleDeleteDevice} disabled={isDeletingDevice}>
                         {isDeletingDevice ? "Unlinking..." : "Unlink Device"}
-                      </button>
+                      </button>}
                     </div>
                   )}
                 </>
@@ -296,8 +298,8 @@ export default function SettingsModal({
                   </div>
                   {/* ADDED TOKEN INPUT HERE */}
                   <div className="form-group">
-                    <label>Device Token:</label>
-                    <input type="text" value={deviceForm.token} onChange={e => setDeviceForm({...deviceForm, token: e.target.value})} required placeholder="Update security token" />
+                    <label>{activeDevice.simulated ? "Change Pi passcode" : "Device Token:"}</label>
+                    <input type="password" value={deviceForm.token} onChange={e => setDeviceForm({...deviceForm, token: e.target.value})} required={!activeDevice.simulated} minLength={activeDevice.simulated ? 8 : 1} placeholder={activeDevice.simulated ? "Leave blank to keep passcode" : "Update security token"} />
                   </div>
                   <div className="form-group">
                     <label>ThingSpeak Channel ID:</label>
@@ -309,7 +311,7 @@ export default function SettingsModal({
                   </div>
                   <div className="form-group">
                     <label>ThingSpeak Write Key:</label>
-                    <input type="text" value={deviceForm.thinkspeakWriteKey} onChange={e => setDeviceForm({...deviceForm, thinkspeakWriteKey: e.target.value})} />
+                    <input type="password" value={deviceForm.thinkspeakWriteKey} onChange={e => setDeviceForm({...deviceForm, thinkspeakWriteKey: e.target.value})} />
                   </div>
                   <div className="btn-group-row">
                     <button type="submit" className="btn-primary">Save Changes</button>
@@ -429,12 +431,12 @@ export default function SettingsModal({
               </button>
             ) : (
               <div className="confirm-delete-box">
-                <p>Enter password to confirm permanent deletion:</p>
-                <input type="password" className="settings-input" placeholder="Your Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                {google ? <><p>Sign in again to permanently delete this account.</p><GoogleButton httpUrl={httpUrl} onCredential={handleFinalDeleteAccount}/></> : <><p>Enter password to confirm permanent deletion:</p>
+                <input type="password" className="settings-input" placeholder="Your Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></>}
                 <div className="btn-group-row">
-                  <button className="btn-final-delete" onClick={handleFinalDeleteAccount} disabled={isDeletingAccount}>
+                  {!google && <button className="btn-final-delete" onClick={handleFinalDeleteAccount} disabled={isDeletingAccount}>
                     {isDeletingAccount ? "Deleting..." : "Confirm Delete"}
-                  </button>
+                  </button>}
                   <button className="btn-secondary" onClick={() => setShowPasswordInput(false)}>Cancel</button>
                 </div>
               </div>

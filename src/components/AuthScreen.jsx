@@ -1,215 +1,54 @@
-import React, { useState } from "react";
+import { useState, useCallback } from "react";
+import { PiPlantFill } from "react-icons/pi";
+import { FiArrowRight, FiEye, FiEyeOff } from "react-icons/fi";
+import GoogleButton from "./GoogleButton";
 
-export default function AuthScreen({ onLogin, httpUrl }) {
-  const [mode, setMode] = useState("login"); // 'login', 'register', 'verify', 'forgot', 'reset'
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState("");
+export default function AuthScreen({ httpUrl, onLogin }) {
+  const [signup, setSignup] = useState(false);
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
-  const [msg, setMsg] = useState("");
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const [busy, setBusy] = useState(false);
+  const submit = useCallback(async (action, body) => {
+    setBusy(true);
     setError("");
-    setMsg("");
-
     try {
-      let endpoint, payload;
-
-      // Route the request based on the current modal state
-      if (mode === "login") {
-        endpoint = "/api/auth/login";
-        payload = { email, password };
-      } else if (mode === "register") {
-        endpoint = "/api/auth/register";
-        payload = { email, password };
-      } else if (mode === "verify") {
-        endpoint = "/api/auth/verify-otp";
-        payload = { email, otp };
-      } else if (mode === "forgot") {
-        endpoint = "/api/auth/forgot-password";
-        payload = { email };
-      } else if (mode === "reset") {
-        endpoint = "/api/auth/reset-password";
-        payload = { email, otp, newPassword: password };
-      }
-
-      // Send the request to your backend
-      const res = await fetch(`${httpUrl}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      const response = await fetch(httpUrl + "/api/auth/" + action, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
       });
-      const data = await res.json();
+      const data = await response.json();
+      if (!response.ok) return setError(data.error);
+      sessionStorage.setItem("smartiq_google", String(data.google));
+      onLogin(data.token);
+    } catch { setError("Cannot reach the local SmartIQ server."); }
+    finally { setBusy(false); }
+  }, [httpUrl, onLogin]);
+  const google = useCallback(credential => submit("google", { credential }), [submit]);
 
-      if (!res.ok) throw new Error(data.error || "Operation failed");
-
-      // Handle the successful response dynamically
-      if (mode === "register") {
-        setMsg("OTP sent to your email!");
-        setMode("verify");
-      } else if (mode === "verify" || mode === "login") {
-        onLogin(data.token); // Successfully authenticated, pass token to App.jsx
-      } else if (mode === "forgot") {
-        setMsg("Reset OTP sent to your email!");
-        setMode("reset");
-      } else if (mode === "reset") {
-        setMsg("Password reset! Please log in.");
-        setMode("login");
-        setPassword(""); // Clear the password field for safety
-      }
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  return (
-    <div className="auth-container">
-      <div className="card auth-card">
-        <h2>🌱 SmartIQ Cloud</h2>
-        <p className="subtitle">
-          {mode === "login" && "Sign in to your dashboard"}
-          {mode === "register" && "Create a new farmer account"}
-          {mode === "verify" && `Enter the OTP sent to ${email}`}
-          {mode === "forgot" && "Recover your account"}
-          {mode === "reset" && "Set your new password"}
-        </p>
-
-        <form onSubmit={handleSubmit}>
-          {/* Email is required in every single mode */}
-          <div className="form-group">
-            <label>Email Address:</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="farmer@smartiq.com"
-              disabled={mode === "verify" || mode === "reset"} // Lock email during OTP steps
-            />
-          </div>
-
-          {/* Password is required for Login, Register, and Resetting */}
-          {(mode === "login" || mode === "register" || mode === "reset") && (
-            <div className="form-group">
-              <label>{mode === "reset" ? "New Password:" : "Password:"}</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                placeholder="••••••••"
-              />
-            </div>
-          )}
-
-          {/* OTP is required for Verifying Registration and Resetting Passwords */}
-          {(mode === "verify" || mode === "reset") && (
-            <div className="form-group">
-              <label>6-Digit Security OTP:</label>
-              <input
-                type="text"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                required
-                maxLength={6}
-                placeholder="123456"
-                style={{
-                  letterSpacing: "2px",
-                  fontFamily: "monospace",
-                  textAlign: "center",
-                  fontSize: "1.1rem",
-                }}
-              />
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="btn-primary"
-            style={{ width: "100%", marginBottom: "16px" }}
-          >
-            {mode === "login" && "Login to Dashboard"}
-            {mode === "register" && "Register & Get OTP"}
-            {mode === "verify" && "Verify Email & Login"}
-            {mode === "forgot" && "Send Reset OTP"}
-            {mode === "reset" && "Save New Password"}
-          </button>
-        </form>
-
-        {/* Navigation Links to switch between modes */}
-        <div style={{ textAlign: "center", fontSize: "0.9rem" }}>
-          {mode === "login" && (
-            <>
-              <span
-                style={{
-                  color: "var(--primary)",
-                  cursor: "pointer",
-                  display: "block",
-                  marginBottom: "8px",
-                }}
-                onClick={() => {
-                  setMode("forgot");
-                  setError("");
-                  setMsg("");
-                }}
-              >
-                Forgot Password?
-              </span>
-              Don't have an account?{" "}
-              <span
-                style={{
-                  color: "var(--primary)",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                }}
-                onClick={() => {
-                  setMode("register");
-                  setError("");
-                  setMsg("");
-                }}
-              >
-                Register here
-              </span>
-            </>
-          )}
-          {(mode === "register" || mode === "forgot") && (
-            <span
-              style={{
-                color: "var(--primary)",
-                fontWeight: "600",
-                cursor: "pointer",
-              }}
-              onClick={() => {
-                setMode("login");
-                setError("");
-                setMsg("");
-              }}
-            >
-              Back to Login
-            </span>
-          )}
+  return <main className="entry">
+    <section className="valley">
+      <strong><PiPlantFill /> SmartIQ</strong>
+      <div><small>PRECISION IRRIGATION</small><h1>Every drop<br/>has a purpose.</h1></div>
+    </section>
+    <section className="signin">
+      <form onSubmit={e => {
+        e.preventDefault();
+        submit(signup ? "register" : "login", Object.fromEntries(new FormData(e.currentTarget)));
+      }}>
+        <small>FARM WORKSPACE</small>
+        <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+        <p>{signup ? "Start with a device or explore a simulated farm." : "Sign in to manage your irrigation."}</p>
+        <label htmlFor="email">Email address</label>
+        <input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+        <label htmlFor="password">Password</label>
+        <div className="password">
+          <input id="password" name="password" type={visible ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : 1} placeholder={signup ? "At least 8 characters" : "Enter your password"} required />
+          <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>{visible ? <FiEyeOff/> : <FiEye/>}</button>
         </div>
-
-        {/* Status Messages */}
-        {error && (
-          <div
-            className="status error"
-            style={{ display: "block", marginTop: "16px" }}
-          >
-            {error}
-          </div>
-        )}
-        {msg && (
-          <div
-            className="status success"
-            style={{ display: "block", marginTop: "16px" }}
-          >
-            {msg}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+        {error && <div role="alert">{error}</div>}
+        <button className="solid" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"} <FiArrowRight/></button>
+        <GoogleButton divider httpUrl={httpUrl} onCredential={google}/>
+        <footer>{signup ? "Already registered?" : "New to SmartIQ?"} <button type="button" onClick={() => { setSignup(!signup); setVisible(false); setError(""); }}>{signup ? "Sign in" : "Create account"}</button></footer>
+      </form>
+    </section>
+  </main>;
 }

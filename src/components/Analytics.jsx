@@ -8,7 +8,8 @@ import { IoInformationCircleOutline } from "react-icons/io5"; // Added Info Icon
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
-export default function Analytics({ activeDevice }) {
+export default function Analytics({ activeDevice, token, httpUrl }) {
+  const [local, setLocal] = useState(Boolean(activeDevice?.simulated));
   const [results, setResults] = useState(60);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -21,8 +22,8 @@ export default function Analytics({ activeDevice }) {
   const [zoomedChart, setZoomedChart] = useState(null);
   const [infoChart, setInfoChart] = useState(null); // Added state for the Info Modal
 
-  const fetchData = async (signal) => {
-    if (!activeDevice?.thinkspeakChannel || !activeDevice?.thinkspeakReadKey) {
+  const fetchData = React.useCallback(async (signal) => {
+    if (!local && (!activeDevice?.thinkspeakChannel || !activeDevice?.thinkspeakReadKey)) {
       setError("Active device is missing ThingSpeak credentials.");
       setIsLoading(false);
       return;
@@ -42,15 +43,30 @@ export default function Analytics({ activeDevice }) {
         url += `&results=${results}`;
       }
 
-      const res = await fetch(url, { signal });
+      const res = local
+        ? await fetch(httpUrl + "/api/simulator/" + activeDevice.id + "/history", { signal, headers: { Authorization: "Bearer " + token } })
+        : await fetch(url, { signal });
 
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const json = await res.json();
-      const feeds = json.feeds;
+      let feeds = json.feeds;
+      if (local) {
+        feeds = feeds.filter(row => {
+          const time = new Date(row.created_at);
+          return (!startDate || time >= new Date(startDate + "T00:00:00")) &&
+            (!endDate || time <= new Date(endDate + "T23:59:59.999"));
+        });
+        if (!startDate && !endDate) feeds = feeds.slice(-results);
+        if (!feeds.length) {
+          setError("No samples yet for this range. Send readings from the Pi simulator, then refresh.");
+          setChartData(null);
+          return;
+        }
+      }
 
       const labels = feeds.map(f => {
         const d = new Date(f.created_at);
-        const timeStr = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const timeStr = activeDevice.simulated ? d.toLocaleTimeString() : `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
         
         if (startDate || endDate) {
           return `${d.getMonth() + 1}/${d.getDate()} ${timeStr}`;
@@ -58,7 +74,7 @@ export default function Analytics({ activeDevice }) {
         return timeStr; 
       });
 
-      const getField = (n) => feeds.map(e => e[`field${n}`] ? parseFloat(e[`field${n}`]) : null);
+      const getField = (n) => feeds.map(e => e[`field${n}`] != null ? parseFloat(e[`field${n}`]) : null);
 
       setChartData({
         labels,
@@ -77,17 +93,17 @@ export default function Analytics({ activeDevice }) {
 
     } catch (err) {
       if (err.name === "AbortError") return;
-      setError("Failed to fetch from ThingSpeak. Please check your API key.");
+      setError(local ? "Could not load simulator history." : "Failed to fetch from ThingSpeak. Please check your API key.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeDevice, results, startDate, endDate, token, httpUrl, local]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchData(controller.signal);
     return () => controller.abort();
-  }, [activeDevice, results, startDate, endDate]);
+  }, [fetchData]);
 
   // NEW: Function to calculate min, max, avg, count for the modal
   const calculateStats = (title, dataArray) => {
@@ -108,12 +124,13 @@ export default function Analytics({ activeDevice }) {
     <div className="container-wide">
       <div className="ts-page-hero">
         <h1>📊 Farm Analytics</h1>
-        <p className="subtitle">Live sensor data from ThingSpeak — visualised in real time.</p>
+        <p className="subtitle">{local ? "Simulated readings · latest 1,000 samples in MongoDB" : "Sensor data from ThingSpeak"}</p>
       </div>
 
       <div className="ts-toolbar">
         <div className="ts-toolbar-left">
-          <span className="ts-channel-pill">📡 Channel #{activeDevice?.thinkspeakChannel || "Unknown"}</span>
+          {activeDevice.simulated && <button className="btn-primary" onClick={() => setLocal(!local)}>{local ? "View ThingSpeak" : "View local readings"}</button>}
+          {!local && <span className="ts-channel-pill">📡 Channel #{activeDevice?.thinkspeakChannel || "Unknown"}</span>}
           
           <div className="ts-toolbar-group">
             <label>Points:</label>
@@ -159,17 +176,17 @@ export default function Analytics({ activeDevice }) {
       {isLoading && (
         <div className="ts-loading">
           <div><span className="ts-loading-dot"></span><span className="ts-loading-dot"></span><span className="ts-loading-dot"></span></div>
-          <p style={{ marginTop: '14px', fontSize: '0.9rem' }}>Fetching data from ThingSpeak…</p>
+          <p style={{ marginTop: '14px', fontSize: '0.9rem' }}>Loading readings…</p>
         </div>
       )}
 
-      {!isLoading && chartData && (
+      {!isLoading && !error && chartData && (
         <>
           <h3 style={{ margin: '10px 0 14px 0', color: 'var(--text-main)' }}>Last Values</h3>
           <div className="ts-stats-row">
             <div className="ts-stat-box"><div className="ts-stat-label">🌡️ Temp</div><div className="ts-stat-val">{latestStats.temp !== undefined ? `${latestStats.temp}°C` : '—'}</div></div>
             <div className="ts-stat-box"><div className="ts-stat-label">💧 Humidity</div><div className="ts-stat-val">{latestStats.hum !== undefined ? `${latestStats.hum}%` : '—'}</div></div>
-            <div className="ts-stat-box"><div className="ts-stat-label">🌱 Soil</div><div className={`ts-stat-val ${latestStats.soil === 1 ? 'dry' : 'wet'}`}>{latestStats.soil === 1 ? 'Dry' : (latestStats.soil === 0 ? 'Wet' : '—')}</div></div>
+            <div className="ts-stat-box"><div className="ts-stat-label">🌱 Soil</div><div className={`ts-stat-val ${latestStats.soil === 1 ? 'dry' : 'wet'}`}>{activeDevice.simulated ? latestStats.soil + '%' : latestStats.soil === 1 ? 'Dry' : (latestStats.soil === 0 ? 'Wet' : '—')}</div></div>
             <div className="ts-stat-box"><div className="ts-stat-label">⚙️ Pump</div><div className={`ts-stat-val ${latestStats.pump === 1 ? 'pump-on' : 'pump-off'}`}>{latestStats.pump === 1 ? 'ON' : (latestStats.pump === 0 ? 'OFF' : '—')}</div></div>
           </div>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
-export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices }) {
+export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices, initialSimulation }) {
+  const [simulated, setSimulated] = useState(initialSimulation);
   const [tab, setTab] = useState('new'); // 'new' or 'existing'
   const [generatedId, setGeneratedId] = useState(null);
 
@@ -25,12 +26,12 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
       });
       const data = await res.json();
       if (res.ok) {
-        refreshDevices();
+        refreshDevices(data.device.id);
         onClose();
       } else {
         alert(`Failed: ${data.error || "Could not claim device."}`);
       }
-    } catch (err) {
+    } catch {
       alert("Network error.");
     }
   };
@@ -42,7 +43,7 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ 
-          name: newName, 
+          name: newName, simulated,
           token: newToken, 
           thinkspeakChannel: tsChannel, 
           thinkspeakReadKey: tsRead,
@@ -51,12 +52,12 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
       });
       const data = await res.json();
       if (res.ok) {
-        refreshDevices();
+        refreshDevices(data.device.id);
         setGeneratedId(data.device.id); 
       } else {
         alert(`Failed: ${data.error || "Could not create device."}`);
       }
-    } catch (err) {
+    } catch {
       alert("Network error.");
     }
   };
@@ -67,7 +68,7 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
       <div className="modal-overlay">
         <div className="card auth-card text-center">
           <h2>✅ Device Created!</h2>
-          <p className="subtitle">Your hardware is now registered. Enter this ID into your Raspberry Pi code:</p>
+          <p className="subtitle">{simulated ? "Use this Pi code and your passcode in the simulator. Close this window to open the dashboard." : "Enter this ID into your Raspberry Pi code:"}</p>
           <div className="success-id-box">
             <h1 className="success-id-text">{generatedId}</h1>
           </div>
@@ -101,13 +102,15 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
         {/* CREATE NEW TAB */}
         {tab === 'new' && (
           <form onSubmit={handleCreate}>
+            <label className="pi-choice"><input type="checkbox" checked={simulated} onChange={e => setSimulated(e.target.checked)}/> Simulate a Raspberry Pi</label>
+            {simulated && <p>Use a separate test passcode. ThingSpeak uploads are optional.</p>}
             <div className="form-group">
               <label>Device Name:</label>
               <input type="text" value={newName} onChange={e => setNewName(e.target.value)} required placeholder="e.g. Farm Node 1" />
             </div>
             <div className="form-group">
-              <label>Create a Security Token:</label>
-              <input type="password" value={newToken} onChange={e => setNewToken(e.target.value)} required placeholder="Create a password for this Pi" />
+              <label>{simulated ? "Pi passcode (8+ characters)" : "Create a Security Token:"}</label>
+              <input type="password" minLength={simulated ? 8 : 1} value={newToken} onChange={e => setNewToken(e.target.value)} required placeholder="Create a password for this Pi" />
             </div>
             <div className="form-group">
               <label>ThingSpeak Channel ID (Optional):</label>
@@ -119,7 +122,7 @@ export default function AddDeviceModal({ onClose, token, httpUrl, refreshDevices
             </div>
             <div className="form-group">
               <label>ThingSpeak Write Key (Optional):</label>
-              <input type="text" value={tsWrite} onChange={e => setTsWrite(e.target.value)} />
+              <input type="password" value={tsWrite} onChange={e => setTsWrite(e.target.value)} />
             </div>
             <div className="btn-group">
               <button type="submit" className="btn-primary">Generate</button>

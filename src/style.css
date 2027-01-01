@@ -1,9 +1,4 @@
 /* ════════════════════════════════════════
-   GOOGLE FONTS
-   ════════════════════════════════════════ */
-@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Mono:wght@400;700&display=swap");
-
-/* ════════════════════════════════════════
    CSS VARIABLES — Light Mode
    ════════════════════════════════════════ */
 :root {
@@ -141,7 +136,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
-  font-family: "DM Sans", sans-serif;
+  font-family: "Manrope Variable", sans-serif;
   background: var(--bg-color);
   color: var(--text-main);
   margin: 0;
@@ -178,7 +173,7 @@ body::after {
    TYPOGRAPHY & LAYOUT
    ════════════════════════════════════════ */
 h1 {
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(1.5rem, 3.5vw, 2.1rem);
   margin: 0;
   letter-spacing: -0.5px;
@@ -186,7 +181,7 @@ h1 {
   line-height: 1.2;
 }
 h2 {
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(1rem, 2vw, 1.15rem);
   margin-top: 0;
   color: var(--primary);
@@ -195,7 +190,7 @@ h2 {
   letter-spacing: -0.2px;
 }
 h3 {
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(0.9rem, 1.8vw, 1rem);
   margin-top: 0;
   color: var(--info);
@@ -292,7 +287,7 @@ h3 {
   line-height: 1;
 }
 .nav-brand-text {
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: 1.1rem;
   color: var(--text-main);
   white-space: nowrap;
@@ -395,7 +390,7 @@ h3 {
   border-radius: var(--radius-sm);
   font-size: 0.82rem;
   font-weight: 600;
-  font-family: "DM Sans", sans-serif;
+  font-family: "Manrope Variable", sans-serif;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -774,7 +769,7 @@ select {
   border: 1.5px solid var(--border-color);
   border-radius: var(--radius-sm);
   font-size: 0.95rem;
-  font-family: "DM Sans", sans-serif;
+  font-family: "Manrope Variable", sans-serif;
   background: var(--input-bg);
   color: var(--text-main);
   appearance: none;
@@ -842,7 +837,7 @@ button {
   border-radius: var(--radius-sm);
   font-size: clamp(0.85rem, 1.8vw, 0.93rem);
   font-weight: 600;
-  font-family: "DM Sans", sans-serif;
+  font-family: "Manrope Variable", sans-serif;
   position: relative;
   overflow: hidden;
   transition:
@@ -1258,7 +1253,7 @@ button:active {
   margin: 0;
   border: none;
   padding: 0;
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(1.15rem, 2.5vw, 1.5rem);
   color: var(--text-main);
 }
@@ -1471,7 +1466,7 @@ button:active {
   padding: 8px 18px;
   font-size: 0.85rem;
   font-weight: 600;
-  font-family: "DM Sans", sans-serif;
+  font-family: "Manrope Variable", sans-serif;
   cursor: pointer;
   flex: 0 0 auto;
   transition: all 0.2s ease;
@@ -1602,7 +1597,7 @@ button:active {
   flex-shrink: 0;
 }
 .ts-chart-title {
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(0.9rem, 1.5vw, 1rem);
   color: var(--text-main);
   margin: 0;
@@ -1682,7 +1677,7 @@ button:active {
   margin: 0;
   border: none;
   padding: 0;
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: clamp(1rem, 2.2vw, 1.3rem);
   color: var(--text-main);
   flex: 1;
@@ -2389,7 +2384,7 @@ body.modal-open {
 
 .info-modal-header h2 {
   margin: 0;
-  font-family: "DM Serif Display", serif;
+  font-family: "Manrope Variable", sans-serif;
   font-size: 1.25rem;
   color: var(--text-main);
   border: none;
